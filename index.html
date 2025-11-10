@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Jednostavna Igrica - Skakanje</title>
+    <style>
+        canvas {
+            border: 1px solid black;
+            background-color: #f0f0f0;
+            display: block;
+            margin: 20px auto;
+        }
+
+        body {
+            text-align: center;
+            font-family: Arial, sans-serif;
+        }
+
+        button {
+            margin-top: 10px;
+            padding: 10px 20px;
+            font-size: 16px;
+        }
+    </style>
+</head>
+<body>
+
+<h2>Preskoči prepreke!</h2>
+<canvas id="igra" width="600" height="200"></canvas>
+<br>
+<button id="startBtn" type="button">Pokreni igru</button>
+
+<script>
+    var platno = document.getElementById("igra");
+    var kontekst = platno.getContext("2d");
+    var startBtn = document.getElementById("startBtn");
+
+    // IGRAČ
+    var igrac = {
+        x: 100,
+        y: 150,
+        sirina: 30,
+        visina: 30,
+        brzinaSkoka: 0,
+        uSkoku: false
+    };
+
+    // PREPREKA
+    var prepreka = {
+        x: 600,
+        y: 170,
+        sirina: 50,
+        visina: 100,
+        brzina: 10
+    };
+
+    // STANJE IGRE
+    var igraUToku = false;
+    var score = 0;
+    var proslaPrepreka = false;
+    var animacija;
+
+    // Dodaj click listener (ne inline) i odmah ukloni fokus sa dugmeta
+    startBtn.addEventListener("click", function() {
+        this.blur(); // ukloni fokus tako da space ne aktivira dugme
+        pokreniIgru();
+    });
+
+    // Pokretanje igre
+    function pokreniIgru() {
+        igrac.y = 150;
+        igrac.brzinaSkoka = 50;
+        igrac.uSkoku = false;
+        prepreka.x = 600 + Math.random() * 200; // dodamo varijaciju odmah
+        score = 0;
+        proslaPrepreka = false;
+        igraUToku = true;
+
+        // Očistimo platno odmah
+        kontekst.clearRect(0, 0, platno.width, platno.height);
+
+        // Kreni s animacijom
+        cancelAnimationFrame(animacija);
+        petlja();
+    }
+
+    // Skok na razmaknicu
+    document.addEventListener("keydown", function(event) {
+        if (event.code === "Space") {
+            // spriječi default (npr. aktivaciju dugmeta)
+            event.preventDefault();
+
+            // dozvoli skok samo ako igra traje
+            if (igraUToku && igrac.uSkoku === false) {
+                igrac.brzinaSkoka = -11;
+                igrac.uSkoku = true;
+            }
+        }
+    });
+
+    function petlja() {
+        if (!igraUToku) return;
+
+        kontekst.clearRect(0, 0, platno.width, platno.height);
+
+        // IGRAC
+        kontekst.fillStyle = "pink";
+        kontekst.fillRect(igrac.x, igrac.y, igrac.sirina, igrac.visina);
+
+        // PREPREKA
+        kontekst.fillStyle = "purple";
+        kontekst.fillRect(prepreka.x, prepreka.y, prepreka.sirina, prepreka.visina);
+
+        // SCORE (gornji desni ugao)
+        kontekst.fillStyle = "green";
+        kontekst.font = "18px Arial";
+        kontekst.fillText("Score: " + score, 500, 30);
+
+        // Pomjeri prepreku ulijevo
+        prepreka.x -= prepreka.brzina;
+
+        // Ako prepreka prođe igrača (jednom) -> povecaj score 
+        if (prepreka.x + prepreka.sirina < igrac.x && !proslaPrepreka) {
+            score++;
+            proslaPrepreka = true;
+        }
+
+        // Ako prepreka izađe van ekrana – vrati je desno i resetuj flag
+        if (prepreka.x + prepreka.sirina < 0) {
+            prepreka.x = 600 + Math.random() * 200;
+            proslaPrepreka = false;
+        }
+
+        // GRAVITACIJA
+        igrac.y += igrac.brzinaSkoka;
+        igrac.brzinaSkoka += 0.3;
+
+        // Ako dotakne tlo
+        if (igrac.y > 150) {
+            igrac.y = 150;
+            igrac.brzinaSkoka = 15;
+            igrac.uSkoku = false;
+        }
+
+        // PROVJERA SUDARA
+        if (
+            igrac.x < prepreka.x + prepreka.sirina &&
+            igrac.x + igrac.sirina > prepreka.x &&
+            igrac.y + igrac.visina > prepreka.y
+        ) {
+            // Sudar – kraj igre
+            igraUToku = false;
+            kontekst.fillStyle = "green";
+            kontekst.font = "20px Arial";
+            kontekst.fillText("Kraj igre! Rezultat: " + score, 200, 100);
+            kontekst.fillText("Klikni 'Pokreni igru' za novi pokušaj.", 130, 130);
+            cancelAnimationFrame(animacija);
+            return;
+        }
+
+        animacija = requestAnimationFrame(petlja);
+    }
+
+    // Opcionalno: iscrtaj start ekran tako da nije prazno platno
+    function nacrtajStartEkran() {
+        kontekst.clearRect(0, 0, platno.width, platno.height);
+        kontekst.fillStyle = "green";
+        kontekst.font = "20px Arial";
+        kontekst.fillText("Klikni 'Pokreni igru' da započneš", 160, 90);
+        kontekst.fillText("Pritisni SPACE da skočiš", 200, 200);
+    }
+
+    nacrtajStartEkran();
+</script>
+
+</body>
+</html>
